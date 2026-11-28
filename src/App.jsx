@@ -4,6 +4,7 @@ import { AdminPage } from './pages/AdminPage'
 import { RegistrationPage } from './pages/RegistrationPage'
 import { BureauPage } from './pages/BureauPage'
 import { DebatePage } from './pages/DebatePage'
+import { TimerPage } from './pages/TimerPage'
 
 export default function App() {
   const [route, setRoute] = useState(window.location.pathname)
@@ -39,15 +40,22 @@ export default function App() {
     window.history.pushState({}, '', '/le-debat')
     setRoute('/le-debat')
   }
+  const goTimer = () => {
+    window.history.pushState({}, '', '/chrono')
+    setRoute('/chrono')
+  }
 
   if (route.startsWith('/admin')) {
     return <AdminPage session={session} onHome={goHome} isConfigured={isSupabaseConfigured} />
   }
   if (route.startsWith('/bureau')) {
-    return <BureauPage onHome={goHome} onAdmin={goAdmin} onDebate={goDebate} />
+    return <BureauPage onHome={goHome} onAdmin={goAdmin} onDebate={goDebate} onTimer={goTimer} />
   }
   if (route.startsWith('/le-debat')) {
-    return <DebatePage onHome={goHome} onBureau={goBureau} />
+    return <DebatePage onHome={goHome} onBureau={goBureau} onTimer={goTimer} />
   }
-  return <RegistrationPage onAdmin={goAdmin} onBureau={goBureau} onDebate={goDebate} isConfigured={isSupabaseConfigured} />
+  if (route.startsWith('/chrono')) {
+    return <TimerPage onHome={goHome} onBureau={goBureau} onDebate={goDebate} />
+  }
+  return <RegistrationPage onAdmin={goAdmin} onBureau={goBureau} onDebate={goDebate} onTimer={goTimer} isConfigured={isSupabaseConfigured} />
 }

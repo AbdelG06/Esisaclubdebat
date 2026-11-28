@@ -20,7 +20,7 @@ const initial = { nom: '', prenom: '', telephone: '', niveau: '', section: '', e
 function normalizePhone(value) { return value.replace(/[^\d+]/g, '') }
 function validPhone(value) { return /^(?:(?:\+212|00212)[67]\d{8}|0[67]\d{8})$/.test(normalizePhone(value)) }
 
-export function RegistrationPage({ onAdmin, onBureau, onDebate, isConfigured }) {
+export function RegistrationPage({ onAdmin, onBureau, onDebate, onTimer, isConfigured }) {
   const [form, setForm] = useState(initial)
   const [touched, setTouched] = useState({})
   const [status, setStatus] = useState({ type: 'idle', message: '' })
@@ -82,7 +82,7 @@ export function RegistrationPage({ onAdmin, onBureau, onDebate, isConfigured }) 
         <Logo compact /><span>DEBATE CLUB <b>ESISA</b></span>
       </a>
       <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
-      <nav className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a className="active" href="#accueil">Accueil</a><a href="/le-debat" onClick={(event) => { event.preventDefault(); onDebate() }}>Le débat</a><a href="/bureau" onClick={(event) => { event.preventDefault(); onBureau() }}>Notre bureau</a><a href="#inscription">S'inscrire</a></nav>
+      <nav className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a className="active" href="#accueil">Accueil</a><a href="/le-debat" onClick={(event) => { event.preventDefault(); onDebate() }}>Le débat</a><a href="/chrono" onClick={(event) => { event.preventDefault(); onTimer() }}>Chronos</a><a href="/bureau" onClick={(event) => { event.preventDefault(); onBureau() }}>Notre bureau</a><a href="#inscription">S'inscrire</a></nav>
       <span className="topbar-spacer" aria-hidden="true" />
     </header>
     <section className="hero">

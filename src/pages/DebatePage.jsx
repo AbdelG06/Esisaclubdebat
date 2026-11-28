@@ -14,13 +14,13 @@ const sessionSteps = [
   ['04', 'Le retour', 'On débriefe pour repartir plus précis, plus confiant.'],
 ]
 
-export function DebatePage({ onHome, onBureau }) {
+export function DebatePage({ onHome, onBureau, onTimer }) {
   const [menuOpen, setMenuOpen] = useState(false)
   return <main className="public-shell debate-page">
     <header className="topbar">
       <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onHome() }}><Logo compact /><span>DEBATE CLUB <b>ESISA</b></span></a>
       <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
-      <nav className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a href="/" onClick={(event) => { event.preventDefault(); onHome() }}>Accueil</a><a className="active" href="/le-debat">Le débat</a><a href="/bureau" onClick={(event) => { event.preventDefault(); onBureau() }}>Notre bureau</a><a href="/#inscription" onClick={(event) => { event.preventDefault(); onHome(); setTimeout(() => document.getElementById('inscription')?.scrollIntoView({ behavior: 'smooth' }), 0) }}>S'inscrire</a></nav>
+      <nav className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a href="/" onClick={(event) => { event.preventDefault(); onHome() }}>Accueil</a><a className="active" href="/le-debat">Le débat</a><a href="/chrono" onClick={(event) => { event.preventDefault(); onTimer() }}>Chronos</a><a href="/bureau" onClick={(event) => { event.preventDefault(); onBureau() }}>Notre bureau</a><a href="/#inscription" onClick={(event) => { event.preventDefault(); onHome(); setTimeout(() => document.getElementById('inscription')?.scrollIntoView({ behavior: 'smooth' }), 0) }}>S'inscrire</a></nav>
       <span className="topbar-spacer" aria-hidden="true" />
     </header>
     <section className="debate-hero">
