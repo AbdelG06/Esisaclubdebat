@@ -37,6 +37,7 @@ export function GalleryPage({ onHome }) {
   const [likeError, setLikeError] = useState('')
   const [pendingLikes, setPendingLikes] = useState([])
   const [activeIndex, setActiveIndex] = useState(null)
+  const [loadedPhotoId, setLoadedPhotoId] = useState(null)
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const pointers = useRef(new Map())
@@ -51,6 +52,7 @@ export function GalleryPage({ onHome }) {
   }
   const showPhoto = (direction) => {
     resetZoom()
+    setLoadedPhotoId(null)
     pointers.current.clear()
     gesture.current = null
     setActiveIndex((index) => (index + direction + photos.length) % photos.length)
@@ -118,6 +120,17 @@ export function GalleryPage({ onHome }) {
 
   useEffect(() => {
     if (activeIndex === null) resetZoom()
+  }, [activeIndex])
+
+  useEffect(() => {
+    if (activeIndex === null || navigator.connection?.saveData) return
+    const adjacent = [-1, 1].map((offset) => (activeIndex + offset + photos.length) % photos.length)
+    adjacent.forEach((index) => {
+      const preload = new window.Image()
+      preload.decoding = 'async'
+      preload.fetchPriority = 'low'
+      preload.src = imageUrl(photos[index].id, 1800)
+    })
   }, [activeIndex])
 
   useEffect(() => {
@@ -207,7 +220,7 @@ export function GalleryPage({ onHome }) {
       {!cloudName && <div className="gallery-setup"><strong>La galerie attend ses photos.</strong><span>Ajoute le nom Cloudinary dans <code>VITE_CLOUDINARY_CLOUD_NAME</code>, puis dépose tes fichiers avec les identifiants <code>uemf-talks-s4-01</code> à <code>uemf-talks-s4-28</code>.</span></div>}
       <div className="gallery-grid">
         {visiblePhotos.map((photo, index) => <article className="gallery-card" key={photo.id}>
-          <button className="gallery-image-button" type="button" onClick={() => setActiveIndex(index)} aria-label={`Agrandir la photo ${index + 1}`}>
+          <button className="gallery-image-button" type="button" onClick={() => { resetZoom(); setLoadedPhotoId(null); setActiveIndex(index) }} aria-label={`Agrandir la photo ${index + 1}`}>
             {cloudName ? <img src={imageUrl(photo.id, 780)} alt={photo.alt} loading={index < 4 ? 'eager' : 'lazy'} /> : <span className="gallery-placeholder"><Camera size={26} /><small>PHOTO {String(index + 1).padStart(2, '0')}</small></span>}
             <span className="gallery-number">{String(index + 1).padStart(2, '0')}</span>
           </button>
@@ -231,7 +244,10 @@ export function GalleryPage({ onHome }) {
         <button type="button" onClick={resetZoom} disabled={zoom === 1} aria-label="Réinitialiser le zoom"><RotateCcw size={16} /></button>
       </div>
       <button className="lightbox-arrow lightbox-arrow--left" onClick={(event) => { event.stopPropagation(); showPhoto(-1) }} aria-label="Photo précédente"><ChevronLeft /></button>
-      {cloudName && <img className={`lightbox-image ${zoom > 1 ? 'lightbox-image--zoomed' : ''}`} src={imageUrl(current.id, 2400)} alt={current.alt} draggable="false" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} onClick={(event) => event.stopPropagation()} onDoubleClick={() => setZoomLevel(zoom > 1 ? 1 : 2)} onWheel={onImageWheel} onPointerDown={onImagePointerDown} onPointerMove={onImagePointerMove} onPointerUp={onImagePointerUp} onPointerCancel={onImagePointerUp} />}
+      {cloudName && <div className="lightbox-stage">
+        <img className="lightbox-preview" src={imageUrl(current.id, 780)} alt="" aria-hidden="true" draggable="false" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} />
+        <img className={`lightbox-image ${zoom > 1 ? 'lightbox-image--zoomed' : ''} ${loadedPhotoId === current.id ? 'lightbox-image--loaded' : ''}`} src={imageUrl(current.id, 1800)} alt={current.alt} draggable="false" decoding="async" fetchPriority="high" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} onLoad={() => setLoadedPhotoId(current.id)} onClick={(event) => event.stopPropagation()} onDoubleClick={() => setZoomLevel(zoom > 1 ? 1 : 2)} onWheel={onImageWheel} onPointerDown={onImagePointerDown} onPointerMove={onImagePointerMove} onPointerUp={onImagePointerUp} onPointerCancel={onImagePointerUp} />
+      </div>}
       <span className="lightbox-hint" aria-hidden="true">Balayer pour changer · pincer pour zoomer</span>
       <div className="lightbox-caption" onClick={(event) => event.stopPropagation()}><span>{String(activeIndex + 1).padStart(2, '0')} / 28 · UEMF Talks Saison 4</span><div><button className={`gallery-like gallery-like--large ${liked.includes(current.id) ? 'is-liked' : ''}`} onClick={() => toggleLike(current.id)} aria-pressed={liked.includes(current.id)} aria-label="Aimer cette photo" disabled={!likesReady || pendingLikes.includes(current.id)}><Heart size={18} fill={liked.includes(current.id) ? 'currentColor' : 'none'} /><span>{likeCounts[current.id] || 0}</span></button>{cloudName && <a className="hero-button" href={imageUrl(current.id, 0, true)} download><Download size={16} /> Télécharger</a>}</div></div>
       <button className="lightbox-arrow lightbox-arrow--right" onClick={(event) => { event.stopPropagation(); showPhoto(1) }} aria-label="Photo suivante"><ChevronRight /></button>
