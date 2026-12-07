@@ -24,7 +24,9 @@ function getVisitorId() {
 
 function imageUrl(id, width = 900, download = false) {
   if (!cloudName) return ''
-  const transforms = download ? `fl_attachment:${id}.jpg` : `f_auto,q_auto,w_${width},c_limit`
+  // Keep the attachment flag unqualified: Cloudinary derives the original filename
+  // from the public ID, while a custom filename here can produce a malformed URL.
+  const transforms = download ? 'fl_attachment' : `f_auto,q_auto,w_${width},c_limit`
   // Cloudinary's dynamic asset folders are organizational; they are not part of the public ID.
   return `https://res.cloudinary.com/${cloudName}/image/upload/${transforms}/${id}.jpg`
 }
