@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, CheckCircle2, ChevronRight, Clock3, MapPin, ShieldCheck, Sparkles, UserRound, ArrowUpRight, Menu, X } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Clock3, ShieldCheck, Sparkles, UserRound, ArrowUpRight, Menu, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { Logo } from '../components/Logo'
 import { FieldError } from '../components/FieldError'
@@ -20,7 +20,7 @@ const initial = { nom: '', prenom: '', telephone: '', niveau: '', section: '', e
 function normalizePhone(value) { return value.replace(/[^\d+]/g, '') }
 function validPhone(value) { return /^(?:(?:\+212|00212)[67]\d{8}|0[67]\d{8})$/.test(normalizePhone(value)) }
 
-export function RegistrationPage({ onAdmin, onBureau, onDebate, onTimer, isConfigured }) {
+export function RegistrationPage({ onBureau, onDebate, onTimer }) {
   const [form, setForm] = useState(initial)
   const [touched, setTouched] = useState({})
   const [status, setStatus] = useState({ type: 'idle', message: '' })
@@ -54,6 +54,7 @@ export function RegistrationPage({ onAdmin, onBureau, onDebate, onTimer, isConfi
   }
   const submit = async (event) => {
     event.preventDefault()
+    if (status.type === 'loading') return
     setTouched({ nom: true, prenom: true, telephone: true, niveau: true, section: true, experience: true })
     if (Object.keys(errors).length || form.honeypot) return
     setStatus({ type: 'loading', message: '' })
@@ -81,8 +82,8 @@ export function RegistrationPage({ onAdmin, onBureau, onDebate, onTimer, isConfi
       <a className="brand" href="/" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
         <Logo compact /><span>DEBATE CLUB <b>ESISA</b></span>
       </a>
-      <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
-      <nav className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a className="active" href="#accueil">Accueil</a><a href="/le-debat" onClick={(event) => { event.preventDefault(); onDebate() }}>Le débat</a><a href="/chrono" onClick={(event) => { event.preventDefault(); onTimer() }}>Chronos</a><a href="/galerie">Galerie</a><a href="/bureau" onClick={(event) => { event.preventDefault(); onBureau() }}>Notre bureau</a><a href="#inscription">S'inscrire</a></nav>
+      <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-controls="main-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
+      <nav id="main-navigation" aria-label="Navigation principale" className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a className="active" href="#accueil">Accueil</a><a href="/le-debat" onClick={(event) => { event.preventDefault(); onDebate() }}>Le débat</a><a href="/chrono" onClick={(event) => { event.preventDefault(); onTimer() }}>Chronos</a><a href="/galerie">Galerie</a><a href="/bureau" onClick={(event) => { event.preventDefault(); onBureau() }}>Notre bureau</a><a href="#inscription">S'inscrire</a></nav>
       <span className="topbar-spacer" aria-hidden="true" />
     </header>
     <section className="hero">
@@ -103,10 +104,10 @@ export function RegistrationPage({ onAdmin, onBureau, onDebate, onTimer, isConfi
       {status.type === 'error' && <div className="alert-box" role="alert">{status.message}</div>}
       <form onSubmit={submit} noValidate>
         <div className="form-grid">
-          <label className="field"><span>Nom <b>*</b></span><input value={form.nom} onChange={(e) => update('nom', e.target.value)} onBlur={() => setTouched((v) => ({ ...v, nom: true }))} placeholder="Votre nom" />{touched.nom && <FieldError>{errors.nom}</FieldError>}</label>
-          <label className="field"><span>Prénom <b>*</b></span><input value={form.prenom} onChange={(e) => update('prenom', e.target.value)} onBlur={() => setTouched((v) => ({ ...v, prenom: true }))} placeholder="Votre prénom" />{touched.prenom && <FieldError>{errors.prenom}</FieldError>}</label>
-          <label className="field"><span>Téléphone <b>*</b></span><input type="tel" value={form.telephone} onChange={(e) => update('telephone', e.target.value)} onBlur={() => setTouched((v) => ({ ...v, telephone: true }))} placeholder="06 12 34 56 78" />{touched.telephone && <FieldError>{errors.telephone}</FieldError>}</label>
-          <label className="field"><span>Niveau d'étude <b>*</b></span><select value={form.niveau} onChange={(e) => update('niveau', e.target.value)} onBlur={() => setTouched((v) => ({ ...v, niveau: true }))}><option value="">Sélectionnez votre niveau</option>{levels.map((level) => <option key={level}>{level}</option>)}</select>{touched.niveau && <FieldError>{errors.niveau}</FieldError>}</label>
+          <label className="field"><span>Nom <b>*</b></span><input autoComplete="family-name" maxLength={80} aria-invalid={Boolean(touched.nom && errors.nom)} aria-describedby={touched.nom && errors.nom ? 'nom-error' : undefined} value={form.nom} onChange={(e) => update('nom', e.target.value)} onBlur={() => setTouched((v) => ({ ...v, nom: true }))} placeholder="Votre nom" />{touched.nom && <FieldError id="nom-error">{errors.nom}</FieldError>}</label>
+          <label className="field"><span>Prénom <b>*</b></span><input autoComplete="given-name" maxLength={80} aria-invalid={Boolean(touched.prenom && errors.prenom)} aria-describedby={touched.prenom && errors.prenom ? 'prenom-error' : undefined} value={form.prenom} onChange={(e) => update('prenom', e.target.value)} onBlur={() => setTouched((v) => ({ ...v, prenom: true }))} placeholder="Votre prénom" />{touched.prenom && <FieldError id="prenom-error">{errors.prenom}</FieldError>}</label>
+          <label className="field"><span>Téléphone <b>*</b></span><input autoComplete="tel" type="tel" inputMode="tel" maxLength={22} aria-invalid={Boolean(touched.telephone && errors.telephone)} aria-describedby={touched.telephone && errors.telephone ? 'telephone-error' : undefined} value={form.telephone} onChange={(e) => update('telephone', e.target.value)} onBlur={() => setTouched((v) => ({ ...v, telephone: true }))} placeholder="06 12 34 56 78" />{touched.telephone && <FieldError id="telephone-error">{errors.telephone}</FieldError>}</label>
+          <label className="field"><span>Niveau d'étude <b>*</b></span><select aria-invalid={Boolean(touched.niveau && errors.niveau)} aria-describedby={touched.niveau && errors.niveau ? 'niveau-error' : undefined} value={form.niveau} onChange={(e) => update('niveau', e.target.value)} onBlur={() => setTouched((v) => ({ ...v, niveau: true }))}><option value="">Sélectionnez votre niveau</option>{levels.map((level) => <option key={level}>{level}</option>)}</select>{touched.niveau && <FieldError id="niveau-error">{errors.niveau}</FieldError>}</label>
         </div>
         <fieldset className="choice-group"><legend>Section souhaitée <b>*</b></legend><div className="choice-grid">{sections.map((item) => <label className={`choice-card ${form.section === item.id ? 'selected' : ''}`} key={item.id}><input type="radio" name="section" value={item.id} checked={form.section === item.id} onChange={(e) => update('section', e.target.value)} /><span className="radio-mark" /><span><strong>{item.label}</strong><small>{item.note}</small></span></label>)}</div>{touched.section && <FieldError>{errors.section}</FieldError>}</fieldset>
         <fieldset className="choice-group"><legend>Avez-vous une expérience préalable en débat, prise de parole en public ou éloquence ? <b>*</b></legend><div className="experience-list">{experiences.map((item) => <label className={`experience-option ${form.experience === item.id ? 'selected' : ''}`} key={item.id}><input type="radio" name="experience" value={item.id} checked={form.experience === item.id} onChange={(e) => update('experience', e.target.value)} /><span className="radio-mark" /><span>{item.label}</span></label>)}</div>{touched.experience && <FieldError>{errors.experience}</FieldError>}</fieldset>
@@ -124,11 +125,7 @@ export function RegistrationPage({ onAdmin, onBureau, onDebate, onTimer, isConfi
         <span className="section-kicker">INSCRIPTION VALIDÉE</span>
         <h2 id="success-title">Félicitations !</h2>
         <p className="success-modal__intro">Votre inscription au Debate Club ESISA a bien été enregistrée.</p>
-        <div className="success-modal__event">
-          <div><CalendarDays size={22} /><span><strong>Jeudi 15 octobre 2026</strong><small>Rendez-vous à 12h30</small></span></div>
-          <div><MapPin size={22} /><span><strong>Bureaux des étudiants</strong><small>En face de l'amphi</small></span></div>
-        </div>
-        <p className="success-modal__note">On vous attend le jour J. À très bientôt pour votre première rencontre !</p>
+        <p className="success-modal__note">Les informations de la prochaine rencontre seront partagées par le club. À très bientôt !</p>
         <button className="success-modal__button" onClick={() => setStatus({ type: 'idle', message: '' })}>Retour à l'accueil <ChevronRight size={18} /></button>
       </div>
     </div>}

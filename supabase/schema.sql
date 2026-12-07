@@ -29,19 +29,25 @@ drop policy if exists "Admins authentifiés peuvent consulter" on public.inscrip
 create policy "Admins authentifiés peuvent consulter"
   on public.inscriptions for select
   to authenticated
-  using (true);
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
 drop policy if exists "Admins authentifiés peuvent modifier" on public.inscriptions;
 create policy "Admins authentifiés peuvent modifier"
   on public.inscriptions for update
   to authenticated
-  using (true) with check (true);
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
 drop policy if exists "Admins authentifiés peuvent supprimer" on public.inscriptions;
 create policy "Admins authentifiés peuvent supprimer"
   on public.inscriptions for delete
   to authenticated
-  using (true);
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Admins may edit feedback fields only; identity and registration data stay immutable.
+revoke select, update, delete on public.inscriptions from anon, authenticated;
+grant select, delete on public.inscriptions to authenticated;
+grant update (note, commentaire) on public.inscriptions to authenticated;
 
 alter table public.inscriptions replica identity full;
 -- Dans Supabase Dashboard > Database > Publications, ajoutez inscriptions à supabase_realtime.

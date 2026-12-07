@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BarChart3, Download, FileSpreadsheet, LogOut, Phone, Plus, Search, Trash2, Users, X } from 'lucide-react'
+import { BarChart3, Download, FileSpreadsheet, LogOut, Phone, Plus, Search, Trash2, Users } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { supabase } from '../lib/supabase'
 import { Logo } from '../components/Logo'
@@ -11,11 +11,16 @@ const levels = [1, 2, 3, 4, 5]
 
 function formatDate(date) { return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date)) }
 function feedbackValue(value) { return value === null || value === undefined ? '' : value }
+function csvCell(value) {
+  const text = String(value ?? '')
+  const safe = /^[\s\u0000-\u001f]*[=+@-]/.test(text) ? `'${text}` : text
+  return `"${safe.replaceAll('"', '""')}"`
+}
 function downloadCsv(rows) {
   const headers = ['Nom', 'Prénom', 'Téléphone', 'Niveau', 'Section', 'Expérience', 'Note /20', 'Commentaire', 'Inscription']
-  const lines = rows.map((row) => [row.nom, row.prenom, row.telephone, `Niveau ${row.niveau}`, sectionLabels[row.section], experienceLabels[row.experience], feedbackValue(row.note), feedbackValue(row.commentaire), formatDate(row.created_at)].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(';'))
+  const lines = rows.map((row) => [row.nom, row.prenom, row.telephone, `Niveau ${row.niveau}`, sectionLabels[row.section], experienceLabels[row.experience], feedbackValue(row.note), feedbackValue(row.commentaire), formatDate(row.created_at)].map(csvCell).join(';'))
   const blob = new Blob([`\uFEFF${headers.join(';')}\n${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'inscriptions-debate-club.csv'; link.click(); URL.revokeObjectURL(url)
+  const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'inscriptions-debate-club.csv'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function Login({ onHome }) {
@@ -27,7 +32,8 @@ function Login({ onHome }) {
 export function AdminPage({ session, onHome, isConfigured }) {
   if (!isConfigured) return <main className="admin-login"><div className="login-card"><Logo /><h1>Configuration nécessaire</h1><p>Ajoutez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY dans votre fichier .env pour ouvrir l'administration.</p><button className="back-link" onClick={onHome}>← Retour au formulaire</button></div></main>
   if (!session) return <Login onHome={onHome} />
-  return <Dashboard session={session} onHome={onHome} />
+  if (session.user?.app_metadata?.role !== 'admin') return <main className="admin-login"><div className="login-card"><Logo /><span className="section-kicker">ACCÈS RESTREINT</span><h1>Compte non autorisé</h1><p>Ce compte n’a pas le rôle administrateur. Attribuez <code>role: admin</code> à son app_metadata dans Supabase, puis reconnectez-vous.</p><button className="back-link" onClick={onHome}>← Retour au site</button></div></main>
+  return <Dashboard onHome={onHome} />
 }
 
 function Dashboard({ onHome }) {

@@ -63,6 +63,16 @@ Il permet aux administrateurs authentifiés de :
 - Exporter les données au format CSV.
 - Visualiser des statistiques et graphiques.
 
+L’accès aux données est réservé aux comptes dont `app_metadata.role` vaut `admin`. Après avoir appliqué `supabase/schema.sql`, attribue ce rôle au compte admin depuis le **SQL Editor** (remplace l’adresse par celle du compte autorisé) :
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+where email = 'admin@example.com';
+```
+
+Déconnecte puis reconnecte ce compte pour renouveler son jeton. Désactive aussi les inscriptions publiques de comptes dans **Authentication → Settings** : les comptes d’administration doivent être créés par un responsable du projet. Les politiques RLS vérifient le rôle côté base, et l’interface admin n’est qu’un contrôle supplémentaire.
+
 ## Stack technique
 
 - [React](https://react.dev/) 18
@@ -89,11 +99,13 @@ Il permet aux administrateurs authentifiés de :
 │   │   ├── AdminPage.jsx
 │   │   ├── BureauPage.jsx
 │   │   ├── DebatePage.jsx
+│   │   ├── GalleryPage.jsx
 │   │   └── RegistrationPage.jsx
 │   ├── App.jsx
 │   ├── index.css
 │   └── main.jsx
 ├── supabase/
+│   ├── gallery_likes.sql
 │   └── schema.sql
 ├── index.html
 ├── package.json
@@ -123,4 +135,4 @@ Cloudinary sert automatiquement les formats et qualités adaptés aux navigateur
 3. Redémarre le serveur local (`npm run dev`) ou redéploie le site pour qu’il recharge les variables d’environnement.
 4. Ouvre `/galerie` dans deux fenêtres pour vérifier qu’un like et son compteur apparaissent dans les deux.
 
-Le navigateur conserve un identifiant anonyme afin qu’un même navigateur ne compte qu’une fois par photo et puisse retirer son like. Ce mécanisme n’identifie pas réellement les personnes : effacer les données du navigateur ou utiliser un autre appareil permet de voter à nouveau. Une authentification serait nécessaire pour limiter cela par compte utilisateur.
+Le navigateur conserve un identifiant anonyme afin qu’un même navigateur ne compte qu’une fois par photo et puisse retirer son like. Ce mécanisme n’identifie pas réellement les personnes : effacer les données du navigateur ou utiliser un autre appareil permet de voter à nouveau. Une authentification serait nécessaire pour limiter cela par compte utilisateur. Les secrets de service Supabase ne doivent jamais être placés dans une variable `VITE_` ni dans le navigateur.

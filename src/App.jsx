@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
-import { AdminPage } from './pages/AdminPage'
 import { RegistrationPage } from './pages/RegistrationPage'
-import { BureauPage } from './pages/BureauPage'
-import { DebatePage } from './pages/DebatePage'
-import { TimerPage } from './pages/TimerPage'
-import { GalleryPage } from './pages/GalleryPage'
+
+const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })))
+const BureauPage = lazy(() => import('./pages/BureauPage').then((module) => ({ default: module.BureauPage })))
+const DebatePage = lazy(() => import('./pages/DebatePage').then((module) => ({ default: module.DebatePage })))
+const TimerPage = lazy(() => import('./pages/TimerPage').then((module) => ({ default: module.TimerPage })))
+const GalleryPage = lazy(() => import('./pages/GalleryPage').then((module) => ({ default: module.GalleryPage })))
+
+function RouteLoading() {
+  return <main className="route-loading" role="status">Chargement de la page…</main>
+}
 
 export default function App() {
   const [route, setRoute] = useState(window.location.pathname)
@@ -24,42 +29,30 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  const goAdmin = () => {
-    window.history.pushState({}, '', '/admin')
-    setRoute('/admin')
+  const navigate = (path) => {
+    window.history.pushState({}, '', path)
+    setRoute(path)
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
-
-  const goHome = () => {
-    window.history.pushState({}, '', '/')
-    setRoute('/')
-  }
-  const goBureau = () => {
-    window.history.pushState({}, '', '/bureau')
-    setRoute('/bureau')
-  }
-  const goDebate = () => {
-    window.history.pushState({}, '', '/le-debat')
-    setRoute('/le-debat')
-  }
-  const goTimer = () => {
-    window.history.pushState({}, '', '/chrono')
-    setRoute('/chrono')
-  }
+  const goHome = () => navigate('/')
+  const goBureau = () => navigate('/bureau')
+  const goDebate = () => navigate('/le-debat')
+  const goTimer = () => navigate('/chrono')
 
   if (route.startsWith('/admin')) {
-    return <AdminPage session={session} onHome={goHome} isConfigured={isSupabaseConfigured} />
+    return <Suspense fallback={<RouteLoading />}><AdminPage session={session} onHome={goHome} isConfigured={isSupabaseConfigured} /></Suspense>
   }
   if (route.startsWith('/bureau')) {
-    return <BureauPage onHome={goHome} onAdmin={goAdmin} onDebate={goDebate} onTimer={goTimer} />
+    return <Suspense fallback={<RouteLoading />}><BureauPage onHome={goHome} onDebate={goDebate} onTimer={goTimer} /></Suspense>
   }
   if (route.startsWith('/le-debat')) {
-    return <DebatePage onHome={goHome} onBureau={goBureau} onTimer={goTimer} />
+    return <Suspense fallback={<RouteLoading />}><DebatePage onHome={goHome} onBureau={goBureau} onTimer={goTimer} /></Suspense>
   }
   if (route.startsWith('/chrono')) {
-    return <TimerPage onHome={goHome} onBureau={goBureau} onDebate={goDebate} />
+    return <Suspense fallback={<RouteLoading />}><TimerPage onHome={goHome} onBureau={goBureau} onDebate={goDebate} /></Suspense>
   }
   if (route.startsWith('/galerie')) {
-    return <GalleryPage onHome={goHome} />
+    return <Suspense fallback={<RouteLoading />}><GalleryPage onHome={goHome} /></Suspense>
   }
-  return <RegistrationPage onAdmin={goAdmin} onBureau={goBureau} onDebate={goDebate} onTimer={goTimer} isConfigured={isSupabaseConfigured} />
+  return <RegistrationPage onBureau={goBureau} onDebate={goDebate} onTimer={goTimer} />
 }

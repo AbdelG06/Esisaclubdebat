@@ -12,13 +12,13 @@ const members = [
   ['Resp. ENG', 'chnn.he_', '🇬🇧'],
 ]
 
-export function BureauPage({ onHome, onAdmin, onDebate, onTimer }) {
+export function BureauPage({ onHome, onDebate, onTimer }) {
   const [menuOpen, setMenuOpen] = useState(false)
   return <main className="public-shell bureau-page">
     <header className="topbar">
       <a className="brand" href="/" onClick={(event) => { event.preventDefault(); onHome() }}><Logo compact /><span>DEBATE CLUB <b>ESISA</b></span></a>
-      <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
-      <nav className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a href="/" onClick={(event) => { event.preventDefault(); onHome() }}>Accueil</a><a href="/le-debat" onClick={(event) => { event.preventDefault(); onDebate() }}>Le débat</a><a href="/chrono" onClick={(event) => { event.preventDefault(); onTimer() }}>Chronos</a><a className="active" href="/bureau">Notre bureau</a><a href="/#inscription" onClick={(event) => { event.preventDefault(); onHome(); setTimeout(() => document.getElementById('inscription')?.scrollIntoView({ behavior: 'smooth' }), 0) }}>S'inscrire</a></nav>
+      <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-controls="main-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
+      <nav id="main-navigation" aria-label="Navigation principale" className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a href="/" onClick={(event) => { event.preventDefault(); onHome() }}>Accueil</a><a href="/le-debat" onClick={(event) => { event.preventDefault(); onDebate() }}>Le débat</a><a href="/chrono" onClick={(event) => { event.preventDefault(); onTimer() }}>Chronos</a><a className="active" href="/bureau">Notre bureau</a><a href="/#inscription" onClick={(event) => { event.preventDefault(); onHome(); setTimeout(() => document.getElementById('inscription')?.scrollIntoView({ behavior: 'smooth' }), 0) }}>S'inscrire</a></nav>
       <span className="topbar-spacer" aria-hidden="true" />
     </header>
     <section className="bureau-hero">

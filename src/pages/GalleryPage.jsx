@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, Heart, Images, X, ChevronLeft, ChevronRight, Camera } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
@@ -9,6 +9,19 @@ const photos = Array.from({ length: 28 }, (_, index) => ({
   alt: `UEMF Talks Saison 4 — photo ${index + 1}`,
 }))
 
+function getVisitorId() {
+  try {
+    const existing = localStorage.getItem('club-gallery-visitor-id')
+    if (existing) return existing
+  } catch { /* Private browsing may block local storage. */ }
+  const id = crypto.randomUUID?.() || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const random = Math.random() * 16 | 0
+    return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16)
+  })
+  try { localStorage.setItem('club-gallery-visitor-id', id) } catch { /* The vote still works for this visit. */ }
+  return id
+}
+
 function imageUrl(id, width = 900, download = false) {
   if (!cloudName) return ''
   const transforms = download ? `fl_attachment:${id}.jpg` : `f_auto,q_auto,w_${width},c_limit`
@@ -17,21 +30,14 @@ function imageUrl(id, width = 900, download = false) {
 }
 
 export function GalleryPage({ onHome }) {
-  const [visitorId] = useState(() => {
-    let id = localStorage.getItem('club-gallery-visitor-id')
-    if (!id) {
-      id = crypto.randomUUID()
-      localStorage.setItem('club-gallery-visitor-id', id)
-    }
-    return id
-  })
+  const [visitorId] = useState(getVisitorId)
   const [liked, setLiked] = useState([])
   const [likeCounts, setLikeCounts] = useState({})
   const [likesReady, setLikesReady] = useState(false)
   const [likeError, setLikeError] = useState('')
   const [pendingLikes, setPendingLikes] = useState([])
   const [activeIndex, setActiveIndex] = useState(null)
-  const visiblePhotos = useMemo(() => photos, [])
+  const visiblePhotos = photos
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -63,13 +69,18 @@ export function GalleryPage({ onHome }) {
 
   useEffect(() => {
     if (activeIndex === null) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const onKey = (event) => {
       if (event.key === 'Escape') setActiveIndex(null)
       if (event.key === 'ArrowRight') setActiveIndex((index) => (index + 1) % photos.length)
       if (event.key === 'ArrowLeft') setActiveIndex((index) => (index + photos.length - 1) % photos.length)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+    }
   }, [activeIndex])
 
   const toggleLike = async (id) => {
@@ -122,7 +133,7 @@ export function GalleryPage({ onHome }) {
           <div className="gallery-card__actions">
             <span>UEMF Talks · Saison 4</span>
             <div>
-              <button className={`gallery-like ${liked.includes(photo.id) ? 'is-liked' : ''}`} onClick={() => toggleLike(photo.id)} aria-label={liked.includes(photo.id) ? 'Retirer le like' : 'Aimer cette photo'} aria-pressed={liked.includes(photo.id)} disabled={!likesReady || pendingLikes.includes(photo.id)}><Heart size={16} fill={liked.includes(photo.id) ? 'currentColor' : 'none'} /><span>{likeCounts[photo.id] || 0}</span></button>
+              <button className={`gallery-like ${liked.includes(photo.id) ? 'is-liked' : ''}`} onClick={() => toggleLike(photo.id)} aria-label={`${liked.includes(photo.id) ? 'Retirer le like' : 'Aimer cette photo'} · ${likeCounts[photo.id] || 0} likes`} aria-pressed={liked.includes(photo.id)} disabled={!likesReady || pendingLikes.includes(photo.id)}><Heart size={16} fill={liked.includes(photo.id) ? 'currentColor' : 'none'} /><span>{likeCounts[photo.id] || 0}</span></button>
               {cloudName && <a className="icon-action" href={imageUrl(photo.id, 0, true)} download aria-label="Télécharger cette photo"><Download size={17} /></a>}
             </div>
           </div>
