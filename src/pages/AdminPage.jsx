@@ -30,9 +30,9 @@ function Login({ onHome }) {
 }
 
 export function AdminPage({ session, onHome, isConfigured }) {
-  if (!isConfigured) return <main className="admin-login"><div className="login-card"><Logo /><h1>Configuration nécessaire</h1><p>Ajoutez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY dans votre fichier .env pour ouvrir l'administration.</p><button className="back-link" onClick={onHome}>← Retour au formulaire</button></div></main>
+  if (!isConfigured) return <main className="admin-login"><div className="login-card"><Logo /><span className="section-kicker">ESPACE RÉSERVÉ</span><h1>Service indisponible</h1><p>L’espace d’administration est momentanément indisponible. Réessayez plus tard ou contactez le responsable du site.</p><button className="back-link" onClick={onHome}>← Retour au site</button></div></main>
   if (!session) return <Login onHome={onHome} />
-  if (session.user?.app_metadata?.role !== 'admin') return <main className="admin-login"><div className="login-card"><Logo /><span className="section-kicker">ACCÈS RESTREINT</span><h1>Compte non autorisé</h1><p>Ce compte n’a pas le rôle administrateur. Attribuez <code>role: admin</code> à son app_metadata dans Supabase, puis reconnectez-vous.</p><button className="back-link" onClick={onHome}>← Retour au site</button></div></main>
+  if (session.user?.app_metadata?.role !== 'admin') return <main className="admin-login"><div className="login-card"><Logo /><span className="section-kicker">ESPACE RÉSERVÉ</span><h1>Accès non autorisé</h1><p>Cet espace est réservé à l’équipe du club. Connectez-vous avec le compte autorisé ou contactez le responsable du site.</p><button className="submit-button" type="button" onClick={async () => { await supabase.auth.signOut(); onHome() }}>Se déconnecter</button><button className="back-link" onClick={onHome}>← Retour au site</button></div></main>
   return <Dashboard onHome={onHome} />
 }
 
