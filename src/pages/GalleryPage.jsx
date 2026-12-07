@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ArrowLeft, Download, Heart, Images, X, ChevronLeft, ChevronRight, Camera } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, Download, Heart, Images, X, ChevronLeft, ChevronRight, Camera, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 
@@ -37,7 +37,88 @@ export function GalleryPage({ onHome }) {
   const [likeError, setLikeError] = useState('')
   const [pendingLikes, setPendingLikes] = useState([])
   const [activeIndex, setActiveIndex] = useState(null)
+  const [zoom, setZoom] = useState(1)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const pointers = useRef(new Map())
+  const gesture = useRef(null)
   const visiblePhotos = photos
+
+  const resetZoom = () => { setZoom(1); setPan({ x: 0, y: 0 }) }
+  const setZoomLevel = (value) => {
+    const nextZoom = Math.min(4, Math.max(1, value))
+    setZoom(nextZoom)
+    if (nextZoom === 1) setPan({ x: 0, y: 0 })
+  }
+  const showPhoto = (direction) => {
+    resetZoom()
+    pointers.current.clear()
+    gesture.current = null
+    setActiveIndex((index) => (index + direction + photos.length) % photos.length)
+  }
+  const limitPan = (x, y, scale, image) => {
+    const maxX = image.offsetWidth * (scale - 1) / 2
+    const maxY = image.offsetHeight * (scale - 1) / 2
+    return { x: Math.max(-maxX, Math.min(maxX, x)), y: Math.max(-maxY, Math.min(maxY, y)) }
+  }
+  const onImagePointerDown = (event) => {
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pointers.current.size >= 2) {
+      const [first, second] = [...pointers.current.values()]
+      gesture.current = {
+        type: 'pinch',
+        distance: Math.hypot(second.x - first.x, second.y - first.y),
+        center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
+        zoom,
+        pan,
+      }
+    } else {
+      gesture.current = { type: zoom > 1 ? 'pan' : 'swipe', x: event.clientX, y: event.clientY, pan }
+    }
+  }
+  const onImagePointerMove = (event) => {
+    if (!pointers.current.has(event.pointerId)) return
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    const activeGesture = gesture.current
+    if (pointers.current.size >= 2 && activeGesture?.type === 'pinch') {
+      const [first, second] = [...pointers.current.values()]
+      const distance = Math.hypot(second.x - first.x, second.y - first.y)
+      const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 }
+      const nextZoom = Math.min(4, Math.max(1, activeGesture.zoom * distance / Math.max(activeGesture.distance, 1)))
+      setZoom(nextZoom)
+      setPan(limitPan(activeGesture.pan.x + center.x - activeGesture.center.x, activeGesture.pan.y + center.y - activeGesture.center.y, nextZoom, event.currentTarget))
+      return
+    }
+    if (pointers.current.size === 1 && activeGesture?.type === 'pan' && zoom > 1) {
+      setPan(limitPan(activeGesture.pan.x + event.clientX - activeGesture.x, activeGesture.pan.y + event.clientY - activeGesture.y, zoom, event.currentTarget))
+    }
+  }
+  const onImagePointerUp = (event) => {
+    const activeGesture = gesture.current
+    pointers.current.delete(event.pointerId)
+    if (pointers.current.size === 1 && zoom > 1) {
+      const remaining = [...pointers.current.values()][0]
+      gesture.current = { type: 'pan', x: remaining.x, y: remaining.y, pan }
+      return
+    }
+    if (pointers.current.size === 0) {
+      if (activeGesture?.type === 'swipe') {
+        const dx = event.clientX - activeGesture.x
+        const dy = event.clientY - activeGesture.y
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) showPhoto(dx < 0 ? 1 : -1)
+      }
+      gesture.current = null
+    }
+  }
+  const onImageWheel = (event) => {
+    event.preventDefault()
+    setZoomLevel(zoom + (event.deltaY < 0 ? 0.25 : -0.25))
+  }
+
+  useEffect(() => {
+    if (activeIndex === null) resetZoom()
+  }, [activeIndex])
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -73,8 +154,8 @@ export function GalleryPage({ onHome }) {
     document.body.style.overflow = 'hidden'
     const onKey = (event) => {
       if (event.key === 'Escape') setActiveIndex(null)
-      if (event.key === 'ArrowRight') setActiveIndex((index) => (index + 1) % photos.length)
-      if (event.key === 'ArrowLeft') setActiveIndex((index) => (index + photos.length - 1) % photos.length)
+      if (event.key === 'ArrowRight') showPhoto(1)
+      if (event.key === 'ArrowLeft') showPhoto(-1)
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -143,10 +224,17 @@ export function GalleryPage({ onHome }) {
     <footer className="gallery-footer"><Logo compact /><span>Des souvenirs signés ESISA Debate Club</span></footer>
     {current && <div className="lightbox" role="dialog" aria-modal="true" aria-label="Aperçu de la photo" onClick={() => setActiveIndex(null)}>
       <button className="lightbox-close" onClick={() => setActiveIndex(null)} aria-label="Fermer"><X /></button>
-      <button className="lightbox-arrow lightbox-arrow--left" onClick={(event) => { event.stopPropagation(); setActiveIndex((activeIndex + photos.length - 1) % photos.length) }} aria-label="Photo précédente"><ChevronLeft /></button>
-      {cloudName && <img className="lightbox-image" src={imageUrl(current.id, 1800)} alt={current.alt} onClick={(event) => event.stopPropagation()} />}
+      <div className="lightbox-zoom" onClick={(event) => event.stopPropagation()} aria-label="Commandes de zoom">
+        <button type="button" onClick={() => setZoomLevel(zoom - 0.5)} disabled={zoom <= 1} aria-label="Dézoomer"><ZoomOut size={18} /></button>
+        <span aria-live="polite">{Math.round(zoom * 100)}%</span>
+        <button type="button" onClick={() => setZoomLevel(zoom + 0.5)} disabled={zoom >= 4} aria-label="Zoomer"><ZoomIn size={18} /></button>
+        <button type="button" onClick={resetZoom} disabled={zoom === 1} aria-label="Réinitialiser le zoom"><RotateCcw size={16} /></button>
+      </div>
+      <button className="lightbox-arrow lightbox-arrow--left" onClick={(event) => { event.stopPropagation(); showPhoto(-1) }} aria-label="Photo précédente"><ChevronLeft /></button>
+      {cloudName && <img className={`lightbox-image ${zoom > 1 ? 'lightbox-image--zoomed' : ''}`} src={imageUrl(current.id, 2400)} alt={current.alt} draggable="false" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} onClick={(event) => event.stopPropagation()} onDoubleClick={() => setZoomLevel(zoom > 1 ? 1 : 2)} onWheel={onImageWheel} onPointerDown={onImagePointerDown} onPointerMove={onImagePointerMove} onPointerUp={onImagePointerUp} onPointerCancel={onImagePointerUp} />}
+      <span className="lightbox-hint" aria-hidden="true">Balayer pour changer · pincer pour zoomer</span>
       <div className="lightbox-caption" onClick={(event) => event.stopPropagation()}><span>{String(activeIndex + 1).padStart(2, '0')} / 28 · UEMF Talks Saison 4</span><div><button className={`gallery-like gallery-like--large ${liked.includes(current.id) ? 'is-liked' : ''}`} onClick={() => toggleLike(current.id)} aria-pressed={liked.includes(current.id)} aria-label="Aimer cette photo" disabled={!likesReady || pendingLikes.includes(current.id)}><Heart size={18} fill={liked.includes(current.id) ? 'currentColor' : 'none'} /><span>{likeCounts[current.id] || 0}</span></button>{cloudName && <a className="hero-button" href={imageUrl(current.id, 0, true)} download><Download size={16} /> Télécharger</a>}</div></div>
-      <button className="lightbox-arrow lightbox-arrow--right" onClick={(event) => { event.stopPropagation(); setActiveIndex((activeIndex + 1) % photos.length) }} aria-label="Photo suivante"><ChevronRight /></button>
+      <button className="lightbox-arrow lightbox-arrow--right" onClick={(event) => { event.stopPropagation(); showPhoto(1) }} aria-label="Photo suivante"><ChevronRight /></button>
     </div>}
   </main>
 }

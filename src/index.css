@@ -43,6 +43,21 @@ h1, h2, p { margin: 0; }
 .bureau-hero-mark::after { position: absolute; inset: 9px; border: 1px dashed rgba(210,145,0,.35); border-radius: 50%; content: ''; pointer-events: none; }
 .bureau-hero-mark__icon, .bureau-hero-mark span { z-index: 1; }
 .route-loading { min-height: 100svh; display: grid; place-items: center; padding: 24px; color: #718198; background: #f7f9fd; font-size: 14px; }
+.lightbox-image { touch-action: none; user-select: none; -webkit-user-drag: none; transform-origin: center; transition: transform .16s ease; cursor: zoom-in; }
+.lightbox-image--zoomed { transition: none; cursor: grab; }
+.lightbox-image--zoomed:active { cursor: grabbing; }
+.lightbox-zoom { position: absolute; z-index: 4; top: 18px; right: 78px; display: flex; align-items: center; gap: 3px; padding: 4px; border: 1px solid rgba(255,255,255,.18); border-radius: 13px; color: white; background: rgba(255,255,255,.1); backdrop-filter: blur(12px); }
+.lightbox-zoom button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 9px; color: white; background: transparent; }
+.lightbox-zoom button:hover:not(:disabled) { background: rgba(255,255,255,.15); }
+.lightbox-zoom button:disabled { cursor: default; opacity: .4; }
+.lightbox-zoom > span { min-width: 43px; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.lightbox-hint { position: absolute; bottom: 67px; left: 50%; color: rgba(215,228,251,.72); font-size: 10px; text-align: center; white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+@media (max-width: 760px) {
+  .lightbox-zoom { top: max(10px, env(safe-area-inset-top)); right: 65px; gap: 0; padding: 3px; }
+  .lightbox-zoom button { width: 44px; height: 44px; }
+  .lightbox-zoom > span { min-width: 38px; font-size: 10px; }
+  .lightbox-hint { bottom: max(72px, calc(env(safe-area-inset-bottom) + 62px)); width: calc(100% - 24px); font-size: 9px; }
+}
 .topbar { gap: 18px; }
 .menu-toggle { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid #dfe7f2; border-radius: 10px; color: #0d3b8e; background: white; }
 @media (max-width: 700px) {
