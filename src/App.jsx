@@ -5,6 +5,7 @@ import { RegistrationPage } from './pages/RegistrationPage'
 import { BureauPage } from './pages/BureauPage'
 import { DebatePage } from './pages/DebatePage'
 import { TimerPage } from './pages/TimerPage'
+import { GalleryPage } from './pages/GalleryPage'
 
 export default function App() {
   const [route, setRoute] = useState(window.location.pathname)
@@ -56,6 +57,9 @@ export default function App() {
   }
   if (route.startsWith('/chrono')) {
     return <TimerPage onHome={goHome} onBureau={goBureau} onDebate={goDebate} />
+  }
+  if (route.startsWith('/galerie')) {
+    return <GalleryPage onHome={goHome} />
   }
   return <RegistrationPage onAdmin={goAdmin} onBureau={goBureau} onDebate={goDebate} onTimer={goTimer} isConfigured={isSupabaseConfigured} />
 }

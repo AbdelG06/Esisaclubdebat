@@ -82,7 +82,7 @@ export function RegistrationPage({ onAdmin, onBureau, onDebate, onTimer, isConfi
         <Logo compact /><span>DEBATE CLUB <b>ESISA</b></span>
       </a>
       <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
-      <nav className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a className="active" href="#accueil">Accueil</a><a href="/le-debat" onClick={(event) => { event.preventDefault(); onDebate() }}>Le débat</a><a href="/chrono" onClick={(event) => { event.preventDefault(); onTimer() }}>Chronos</a><a href="/bureau" onClick={(event) => { event.preventDefault(); onBureau() }}>Notre bureau</a><a href="#inscription">S'inscrire</a></nav>
+      <nav className={`main-nav ${menuOpen ? 'main-nav--open' : ''}`} onClick={() => setMenuOpen(false)}><a className="active" href="#accueil">Accueil</a><a href="/le-debat" onClick={(event) => { event.preventDefault(); onDebate() }}>Le débat</a><a href="/chrono" onClick={(event) => { event.preventDefault(); onTimer() }}>Chronos</a><a href="/galerie">Galerie</a><a href="/bureau" onClick={(event) => { event.preventDefault(); onBureau() }}>Notre bureau</a><a href="#inscription">S'inscrire</a></nav>
       <span className="topbar-spacer" aria-hidden="true" />
     </header>
     <section className="hero">

@@ -103,3 +103,24 @@ Il permet aux administrateurs authentifiés de :
 ## Licence
 
 Projet développé pour le **Debate Club ESISA**. Tous les éléments de marque et contenus propres au club restent la propriété de leurs ayants droit.
+
+## Galerie photo UEMF Talks
+
+La galerie est accessible à `/galerie`. Elle charge les photos depuis Cloudinary, qui sert des variantes optimisées pour les vignettes et l’aperçu grand format. Pour publier les 28 JPEG :
+
+1. Crée un compte Cloudinary et ouvre **Media Library**. Le nom du cloud est visible dans le tableau de bord Cloudinary (Cloud name).
+2. Crée le dossier `club-debat`.
+3. Téléverse les 28 JPEG dans le dossier `club-debat`. Définis le **Public ID** de chaque image exactement comme suit : `uemf-talks-s4-01`, `uemf-talks-s4-02`, …, `uemf-talks-s4-28`. Le Public ID ne contient pas le nom du dossier. Garde le format JPEG. Les noms locaux peuvent être différents.
+4. Dans le fichier `.env` à la racine du projet, ajoute `VITE_CLOUDINARY_CLOUD_NAME=ton_cloud_name` (tu peux partir de `.env.example`). Cette variable n’est pas un secret. Ne mets jamais une clé API ou un secret Cloudinary dans une variable `VITE_`.
+5. Redémarre le serveur Vite. En production, ajoute la même variable d’environnement dans les réglages de build/hébergement, puis redéploie le site.
+
+Cloudinary sert automatiquement les formats et qualités adaptés aux navigateurs (`f_auto,q_auto`) et limite les vignettes à 780 px. L’aperçu demande une image jusqu’à 1800 px; l’original JPEG reste téléchargeable avec le bouton dédié. Le dossier de classement Cloudinary n’entre pas dans l’URL quand le compte utilise les dossiers dynamiques. Conserve une sauvegarde locale des originaux avant l’envoi.
+
+### Activer les likes partagés
+
+1. Vérifie que `.env` contient `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` pour le même projet Supabase que le site.
+2. Dans Supabase, ouvre **SQL Editor**, colle le contenu de `supabase/gallery_likes.sql`, puis clique sur **Run**. Ce script crée les compteurs, conserve un vote par navigateur et active la diffusion des nouveaux compteurs.
+3. Redémarre le serveur local (`npm run dev`) ou redéploie le site pour qu’il recharge les variables d’environnement.
+4. Ouvre `/galerie` dans deux fenêtres pour vérifier qu’un like et son compteur apparaissent dans les deux.
+
+Le navigateur conserve un identifiant anonyme afin qu’un même navigateur ne compte qu’une fois par photo et puisse retirer son like. Ce mécanisme n’identifie pas réellement les personnes : effacer les données du navigateur ou utiliser un autre appareil permet de voter à nouveau. Une authentification serait nécessaire pour limiter cela par compte utilisateur.
