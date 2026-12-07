@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Download, Heart, Images, X, ChevronLeft, ChevronRight, Camera, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { recordAnalytics } from '../lib/analytics'
 
 const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
 const photos = Array.from({ length: 28 }, (_, index) => ({
@@ -125,6 +126,10 @@ export function GalleryPage({ onHome }) {
   }, [activeIndex])
 
   useEffect(() => {
+    if (activeIndex !== null) void recordAnalytics('photo_view', photos[activeIndex].id, { oncePerSession: true })
+  }, [activeIndex])
+
+  useEffect(() => {
     if (activeIndex === null || navigator.connection?.saveData) return
     const adjacent = [-1, 1].map((offset) => (activeIndex + offset + photos.length) % photos.length)
     adjacent.forEach((index) => {
@@ -230,7 +235,7 @@ export function GalleryPage({ onHome }) {
             <span>UEMF Talks · Saison 4</span>
             <div>
               <button className={`gallery-like ${liked.includes(photo.id) ? 'is-liked' : ''}`} onClick={() => toggleLike(photo.id)} aria-label={`${liked.includes(photo.id) ? 'Retirer le like' : 'Aimer cette photo'} · ${likeCounts[photo.id] || 0} likes`} aria-pressed={liked.includes(photo.id)} disabled={!likesReady || pendingLikes.includes(photo.id)}><Heart size={16} fill={liked.includes(photo.id) ? 'currentColor' : 'none'} /><span>{likeCounts[photo.id] || 0}</span></button>
-              {cloudName && <a className="icon-action" href={imageUrl(photo.id, 0, true)} download aria-label="Télécharger cette photo"><Download size={17} /></a>}
+              {cloudName && <a className="icon-action" href={imageUrl(photo.id, 0, true)} download onClick={() => { void recordAnalytics('download', photo.id) }} aria-label="Télécharger cette photo"><Download size={17} /></a>}
             </div>
           </div>
         </article>)}
@@ -251,7 +256,7 @@ export function GalleryPage({ onHome }) {
         <img className={`lightbox-image ${zoom > 1 ? 'lightbox-image--zoomed' : ''} ${loadedPhotoId === current.id ? 'lightbox-image--loaded' : ''}`} src={imageUrl(current.id, 1800)} alt={current.alt} draggable="false" decoding="async" fetchPriority="high" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} onLoad={() => setLoadedPhotoId(current.id)} onClick={(event) => event.stopPropagation()} onDoubleClick={() => setZoomLevel(zoom > 1 ? 1 : 2)} onWheel={onImageWheel} onPointerDown={onImagePointerDown} onPointerMove={onImagePointerMove} onPointerUp={onImagePointerUp} onPointerCancel={onImagePointerUp} />
       </div>}
       <span className="lightbox-hint" aria-hidden="true">Balayer pour changer · pincer pour zoomer</span>
-      <div className="lightbox-caption" onClick={(event) => event.stopPropagation()}><span>{String(activeIndex + 1).padStart(2, '0')} / 28 · UEMF Talks Saison 4</span><div><button className={`gallery-like gallery-like--large ${liked.includes(current.id) ? 'is-liked' : ''}`} onClick={() => toggleLike(current.id)} aria-pressed={liked.includes(current.id)} aria-label="Aimer cette photo" disabled={!likesReady || pendingLikes.includes(current.id)}><Heart size={18} fill={liked.includes(current.id) ? 'currentColor' : 'none'} /><span>{likeCounts[current.id] || 0}</span></button>{cloudName && <a className="hero-button" href={imageUrl(current.id, 0, true)} download><Download size={16} /> Télécharger</a>}</div></div>
+      <div className="lightbox-caption" onClick={(event) => event.stopPropagation()}><span>{String(activeIndex + 1).padStart(2, '0')} / 28 · UEMF Talks Saison 4</span><div><button className={`gallery-like gallery-like--large ${liked.includes(current.id) ? 'is-liked' : ''}`} onClick={() => toggleLike(current.id)} aria-pressed={liked.includes(current.id)} aria-label="Aimer cette photo" disabled={!likesReady || pendingLikes.includes(current.id)}><Heart size={18} fill={liked.includes(current.id) ? 'currentColor' : 'none'} /><span>{likeCounts[current.id] || 0}</span></button>{cloudName && <a className="hero-button" href={imageUrl(current.id, 0, true)} download onClick={() => { void recordAnalytics('download', current.id) }}><Download size={16} /> Télécharger</a>}</div></div>
       <button className="lightbox-arrow lightbox-arrow--right" onClick={(event) => { event.stopPropagation(); showPhoto(1) }} aria-label="Photo suivante"><ChevronRight /></button>
     </div>}
   </main>

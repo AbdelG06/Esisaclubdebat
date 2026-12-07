@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { RegistrationPage } from './pages/RegistrationPage'
+import { recordAnalytics } from './lib/analytics'
 
 const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })))
 const BureauPage = lazy(() => import('./pages/BureauPage').then((module) => ({ default: module.BureauPage })))
@@ -22,6 +23,12 @@ export default function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession))
     return () => listener.subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    if (route.startsWith('/admin')) return
+    const page = ['/', '/galerie', '/le-debat', '/chrono', '/bureau'].includes(route) ? route : '/'
+    void recordAnalytics('page_view', page, { oncePerSession: true })
+  }, [route])
 
   useEffect(() => {
     const onPopState = () => setRoute(window.location.pathname)
